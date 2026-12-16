@@ -256,10 +256,10 @@ everything else. Going native keeps the policy intact and takes both CLIs out
 of npm's world altogether. Set `CLAUDE_CODE_VERSION` or `CODEX_VERSION` in
 `.env` to pin a version if you would rather not track `latest`.
 
-The trade is deliberate and worth naming: the two CLIs are the dependencies
+The trade is deliberate and worth naming: the agent CLIs are the dependencies
 here that are *exempt* from the release-age window, and the container now
-fetches and runs new code during its life rather than only at build time. Both
-run as `node` into `node`'s own home — the updaters need no root, and get
+fetches and runs new code during its life rather than only at build time. All
+three run as `node` into `node`'s own home — the updaters need no root, and get
 none.
 
 ### What this does not cover
