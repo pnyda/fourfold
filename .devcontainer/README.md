@@ -225,12 +225,12 @@ is the price of having an environment active by default.
 
 ### The agents update themselves
 
-Claude Code is installed with Anthropic's native installer and Codex with
-OpenAI's, not from npm, and `downloads.claude.ai` and `releases.openai.com` are
-on the allowlist so both can update themselves in place. A container that has
+Claude Code is installed with Anthropic's native installer, Codex with
+OpenAI's, and Antigravity CLI (`agy`) with Google's, not from npm, and
+`downloads.claude.ai`, `releases.openai.com`, and `antigravity.google` are on
+the allowlist so all three can update themselves in place. A container that has
 been running for weeks therefore does not sit on whatever versions its image
-was built with. `claude update` and `codex update` force it; both are verified
-behind the firewall by the test suite.
+was built with. `claude update`, `codex update`, and `agy update` force it.
 
 Installing it from npm is what the image used to do, and it cannot work
 alongside the policy above — both settings break it, in different ways:
@@ -283,7 +283,7 @@ closed:
 - **Composer and Go** have no mechanism either, but packagist.org and
   proxy.golang.org are not in `allowed-domains.txt`, so the firewall stops
   those fetches before the question arises.
-- **Claude Code and Codex are exempt**, by the design above, as is Lean: `lake`
+- **Claude Code, Codex, and Antigravity CLI (`agy`) are exempt**, by the design above, as is Lean: `lake`
   resolves dependencies from git revisions, and neither `elan` nor `lake` has
   a release-age filter.
 

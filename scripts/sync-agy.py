@@ -93,6 +93,16 @@ FREEFORM_ARGUMENTS_REPLACEMENTS: dict[str, list[tuple[str, str]]] = {
 }
 
 
+def _unquote_yaml_scalar(raw: str) -> str:
+    """Unquote a single-line YAML scalar if quoted."""
+    if len(raw) >= 2 and raw[0] == '"' and raw[-1] == '"':
+        inner = raw[1:-1]
+        return re.sub(r'\\(["\\])', r"\1", inner)
+    if len(raw) >= 2 and raw[0] == "'" and raw[-1] == "'":
+        return raw[1:-1].replace("''", "'")
+    return raw
+
+
 def parse_frontmatter(text: str, source: Path) -> tuple[dict[str, str], str]:
     """Parse simple key: value YAML frontmatter and return (fields, body)."""
     match = re.match(r"^---\n(.*?)\n---\n(.*)$", text, flags=re.DOTALL)
@@ -106,23 +116,36 @@ def parse_frontmatter(text: str, source: Path) -> tuple[dict[str, str], str]:
         if ":" not in line:
             raise ValueError(f"{source}: unsupported frontmatter line: {line!r}")
         key, val = line.split(":", 1)
-        meta[key.strip()] = val.strip()
+        meta[key.strip()] = _unquote_yaml_scalar(val.strip())
     return meta, body
 
 
+_YAML_LITERALS = {"true", "false", "null", "yes", "no", "on", "off", "~"}
+_YAML_NUMBER_RE = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
+
+
 def yaml_scalar(value: str) -> str:
-    """Emit a YAML scalar safely (double-quoting only if needed)."""
+    """Emit a single-line YAML scalar safely (double-quoting only if needed)."""
     if not value:
         return '""'
-    # Quote if the value starts with YAML indicator chars or contains ": " / " #" / quotes
     needs_quote = (
-        value[0] in "-?:,[]{}#&*!|>'\"%@`"
+        value != value.strip()
+        or "\n" in value
+        or "\r" in value
+        or value.lower() in _YAML_LITERALS
+        or bool(_YAML_NUMBER_RE.match(value))
+        or value[0] in "-?:,[]{}#&*!|>'\"%@`"
         or ": " in value
         or " #" in value
         or value.endswith(":")
     )
     if needs_quote:
-        escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+        escaped = (
+            value.replace("\\", "\\\\")
+            .replace('"', '\\"')
+            .replace("\n", "\\n")
+            .replace("\r", "\\r")
+        )
         return f'"{escaped}"'
     return value
 
@@ -186,6 +209,9 @@ def convert_command(source: Path) -> str:
 
     if "$ARGUMENTS" in body:
         raise ValueError(f"{source}: leftover $ARGUMENTS after conversion")
+    for forbidden in (".claude/commands/", "via the Agent tool", "Read, Grep, and Bash"):
+        if forbidden in body:
+            raise ValueError(f"{source}: leftover Claude-specific reference {forbidden!r}")
 
     frontmatter = (
         "---\n"
