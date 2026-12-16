@@ -38,11 +38,12 @@ project and share.
 | DB clients | mysql (MariaDB), psql, redis-cli, sqlite3 |
 | Documents | pandoc, graphviz, gnuplot, imagemagick, ghostscript, poppler-utils, tesseract (eng) |
 | Lean | not installed — allowlisted so `elan` can pull it on demand, see below |
-| Agents | Claude Code and Codex, preinstalled and self-updating |
+| Agents | Claude Code, Codex, and Antigravity CLI (`agy`), preinstalled and self-updating |
 
 Debian names two binaries differently; the shell aliases `bat`→`batcat` and
 `fd`→`fdfind` for you. `yolo` is aliased to
-`claude --dangerously-skip-permissions`.
+`claude --dangerously-skip-permissions`, and `agy-yolo` is aliased to
+`agy --dangerously-skip-permissions`.
 
 `gcc` and friends resolve through `/usr/lib/ccache`, so C/C++ builds are cached
 by default, into a volume that survives rebuilds. `ccache -s` shows the hit

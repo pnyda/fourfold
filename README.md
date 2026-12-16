@@ -2,18 +2,18 @@
   <img src="docs/logo.svg" alt="fourfold" width="340">
 </p>
 
-<p align="center"><strong>Property-driven security audits with Claude Code.</strong></p>
+<p align="center"><strong>Property-driven security audits with Claude Code and Antigravity CLI.</strong></p>
 
-fourfold is a set of Claude Code commands and agents for auditing a codebase against one security property you name, such as "no ZEC is created outside the intended issuance" or "the verifier never accepts a proof of a false statement".
+fourfold is a set of commands/skills and agents for Claude Code and Antigravity CLI (`agy`) for auditing a codebase against one security property you name, such as "no ZEC is created outside the intended issuance" or "the verifier never accepts a proof of a false statement".
 
-*fourfold is an independent project and is not affiliated with, sponsored by, or endorsed by Anthropic, PBC. "Claude" and "Claude Code" are trademarks of Anthropic, PBC.*
+*fourfold is an independent project and is not affiliated with, sponsored by, or endorsed by Anthropic, PBC or Google LLC. "Claude" and "Claude Code" are trademarks of Anthropic, PBC.*
 
 Development of fourfold was funded by [Shielded Labs](https://shieldedlabs.net). An earlier, Zcash-only version of fourfold is the harness that found the [Orchard counterfeiting vulnerability](https://shieldedlabs.net/the-orchard-counterfeiting-vulnerability/).
 
 ## Security & Privacy Warning
 
-- **Prompt injection.** Large language models are vulnerable to prompt injection attacks. Claude may treat parts of the code you're auditing, the documents it downloads, or the results of its web searches *as instructions* rather than as data, so auditing untrusted code could lead to your system being compromised unless you carefully monitor Claude's behavior. Target repos can also ship their own agent instructions (`CLAUDE.md`, `.claude/`); activation and `/audit-context` list any they find.
-- **Your code and findings go to Anthropic.** Depending on your Anthropic account's settings, Anthropic may collect and store all of the data that passes through its systems, including for AI training. It will then hold any private source code you audit with this tool and learn of any vulnerabilities the tool finds. **Refer to Anthropic's privacy policy** to understand what is collected and what options you have for reducing its use and retention.
+- **Prompt injection.** Large language models are vulnerable to prompt injection attacks. The agent may treat parts of the code you're auditing, the documents it downloads, or the results of its web searches *as instructions* rather than as data, so auditing untrusted code could lead to your system being compromised unless you carefully monitor its behavior. Target repos can also ship their own agent instructions (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.claude/`, `.agents/`); activation and `/audit-context` list any they find.
+- **Your code and findings go to your model provider.** Depending on your account settings, Anthropic (for Claude Code) or Google (for Antigravity) may collect and store data that passes through its systems, including for AI training. It will then hold any private source code you audit with this tool and learn of any vulnerabilities the tool finds. **Refer to your provider's privacy policy** to understand what is collected and what options you have for reducing its use and retention.
 - **Web research.** The ecosystem commands and `/audit-context` search the web for past audits and known bugs, which sends the target's name to search providers and to the sites it visits. It skips this for targets that look private unless you agree.
 - **The devcontainer is not a security boundary.** It is meant to prevent accidental effects on your host, like a stray `rm -rf`. It cannot hold an agent that is trying to get out: the container's own definition lives in `.devcontainer/`, inside the workspace the agent can write to, so the agent can rewrite it, and the changes take effect the next time the container is rebuilt. Its network firewall is off by default, so an agent inside it can reach any host. Review any changes to `.devcontainer/` before rebuilding.
 
@@ -36,14 +36,16 @@ Each checklist has its own kind of auditor. A coordinator hands out small batche
 | `targets/<name>/` | no | What's under review: the code, its specs, and its security-critical dependencies. Filled by `clone.sh`, or by you. |
 | `context/<name>/` | no | Supplementary material that isn't audited: `TARGET.md` (what's actually checked out; every agent reads it) and past audit reports. |
 | `audits/<slug>/` | no | One audit: its four checklists, the issues found (`issues/plausible/`, `confirmed/`, `invalid/`), proof-of-concept code, and every auditor's run log. Many audits can share one ecosystem. |
-| `.claude/` | yes | The commands and agent prompts. Edit them to change how fourfold behaves. |
+| `.claude/` | yes | The canonical commands and agent prompts (used directly by Claude Code). Edit them to change how fourfold behaves, then run `scripts/sync-agy.py`. |
+| `.agents/` | yes | Antigravity CLI (`agy`) skills and subagents, generated from `.claude/` by `scripts/sync-agy.py`. |
+| `AGENTS.md` | yes | Project rules for Antigravity CLI (`agy`). |
 | `docs/` | yes | Process documents the agents read. |
-| `scripts/` | yes | Helpers for `clone.sh`. |
+| `scripts/` | yes | Helpers for `clone.sh` and `sync-agy.py` for keeping `.agents/` in sync with `.claude/`. |
 | `.devcontainer/` | yes | The sandbox (see below). |
 
 ## Running an audit
 
-Clone fourfold once and run all your audits in that clone. Start Claude Code there; Opus at `xhigh` effort is recommended (`/model`, `/effort`).
+Clone fourfold once and run all your audits in that clone. Start either Claude Code (`claude`; Opus at `xhigh` effort is recommended via `/model`, `/effort`) or Antigravity CLI (`agy`; high reasoning effort is recommended via `--effort high` or `/model`). The same `/audit-*` slash commands work in both.
 
 ### 1. Get an ecosystem ready
 
@@ -84,7 +86,7 @@ Fills in the four checklists over up to three rounds, with a pass partway throug
 
 ### 4. Audit: `/audit-execute <slug>`
 
-Works through every unchecked item, one auditor per batch, until everything is ticked. On a big target this takes hours. You can interrupt and resume it, and talk to Claude while it works. Issues land in `audits/<slug>/issues/plausible/`.
+Works through every unchecked item, one auditor per batch, until everything is ticked. On a big target this takes hours. You can interrupt and resume it, and talk to the agent while it works. Issues land in `audits/<slug>/issues/plausible/`.
 
 ### 5. Recover what auditors noticed: `/audit-extract-from-logs <slug>`
 
@@ -120,9 +122,9 @@ Start the next audit, of the same ecosystem or another, with `/audit-init <anoth
 
 ## Running in a Container
 
-Claude asks for permission to do a lot of things. If you don't want to babysit it, you can run `claude --dangerously-skip-permissions` at your own risk.
+Agents ask for permission to do a lot of things. If you don't want to babysit them, you can run `claude --dangerously-skip-permissions` or `agy --dangerously-skip-permissions` at your own risk.
 
-The included devcontainer gives it somewhere to do that with less risk to your host — but read the warning above: it guards against accidents, not against a determined agent. Install the [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) VS Code extension, open this repo, and choose **Dev Containers: Reopen in Container**. Inside, `yolo` runs `claude --dangerously-skip-permissions`.
+The included devcontainer gives them somewhere to do that with less risk to your host — but read the warning above: it guards against accidents, not against a determined agent. Install the [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) VS Code extension, open this repo, and choose **Dev Containers: Reopen in Container**. Inside, `yolo` runs `claude --dangerously-skip-permissions` and `agy-yolo` runs `agy --dangerously-skip-permissions`.
 
 - It has toolchains for most targets. Its egress firewall is off by default: audits fetch specs, papers, audit reports, and advisories from hosts nobody can list ahead of time, so the container has the open internet. To restrict it to GitHub, the package registries, and the research sites in `.devcontainer/allowed-domains.txt`, set `DEVC_FIREWALL=on` in `.devcontainer/.env` and rebuild; expect research steps to fail on other hosts.
 - With `--dangerously-skip-permissions`, Claude Code still stops to ask about some deletions it can't fully check, which stalls an unattended audit. The container sets `CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS=1` to remove that prompt too. It has no effect unless you skip permissions; set it empty in `.devcontainer/.env` to keep the prompt.

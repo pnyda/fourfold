@@ -200,6 +200,7 @@ RUN mkdir -p /commandhistory \
 RUN mkdir -p /workspace \
              /opt/venv \
              /home/$USERNAME/.claude \
+             /home/$USERNAME/.gemini \
              /home/$USERNAME/.cargo/registry \
              /home/$USERNAME/.npm \
              /home/$USERNAME/.cache/uv \
@@ -281,6 +282,11 @@ ARG CODEX_VERSION=latest
 RUN curl -sL https://github.com/openai/codex/releases/latest/download/install.sh \
       | env CODEX_RELEASE="${CODEX_VERSION}" bash \
     && codex --version
+
+# Antigravity CLI (`agy`), native installer into ~/.local/bin, with its own
+# `agy update` self-updater.
+RUN curl -fsSL https://antigravity.google/cli/install.sh | bash \
+    && agy --help >/dev/null
 
 # ---------------------------------------------------------------------------
 # Container shell config. Anything sudo can invoke has to live in the image at

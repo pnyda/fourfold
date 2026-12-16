@@ -70,6 +70,7 @@ services:
       - ..:/workspace:cached
       - bash-history:/commandhistory
       - claude:/home/node/.claude
+      - gemini:/home/node/.gemini
       - cargo-registry:/home/node/.cargo/registry
       - npm-cache:/home/node/.npm
       - uv-cache:/home/node/.cache/uv
@@ -82,6 +83,8 @@ volumes:
     name: devc-bash-history-${DEVC_INSTANCE}
   claude:
     name: devc-claude-${DEVC_INSTANCE}
+  gemini:
+    name: devc-gemini-${DEVC_INSTANCE}
   cargo-registry:
     name: devc-cargo-registry-${DEVC_INSTANCE}
   npm-cache:

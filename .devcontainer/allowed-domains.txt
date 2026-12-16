@@ -28,6 +28,15 @@ api.openai.com
 auth.openai.com
 chatgpt.com
 
+# --- Google Antigravity (`agy`) --------------------------------------------
+antigravity.google
+accounts.google.com
+oauth2.googleapis.com
+generativelanguage.googleapis.com
+aiplatform.googleapis.com
+businessaicode.googleapis.com
+daily-cloudcode-pa.googleapis.com
+
 # --- Node ------------------------------------------------------------------
 registry.npmjs.org
 registry.yarnpkg.com

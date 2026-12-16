@@ -104,6 +104,7 @@ command -v fdfind >/dev/null 2>&1 && alias fd='fdfind'
 
 # The whole point of the sandbox.
 alias yolo='claude --dangerously-skip-permissions'
+alias agy-yolo='agy --dangerously-skip-permissions'
 
 # --- completion and fzf ----------------------------------------------------
 if ! shopt -oq posix; then
